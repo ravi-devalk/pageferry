@@ -26,6 +26,25 @@ export async function optimize(file: File) {
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const webp = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', attempt ? .78 : .84));
+      if (webp?.type === 'image/webp') {
+        if (webp.size > 450000) continue;
+        const bytes = new Uint8Array(await webp.arrayBuffer());
+        // Retain only the opaque lossy frame, stripping encoder metadata.
+        const view=new DataView(bytes.buffer);
+        for(let i=12;i+8<=bytes.length;){
+          const size=view.getUint32(i+4,true);
+          if(i+8+size>bytes.length)break;
+          if(view.getUint32(i)===0x56503820){
+            const out=new Uint8Array(20+size+(size%2));
+            out.set([82,73,70,70,0,0,0,0,87,69,66,80]);
+            new DataView(out.buffer).setUint32(4,out.length-8,true);
+            out.set(bytes.subarray(i,i+8+size),12);
+            return photo(out,'webp');
+          }
+          i+=8+size+(size%2);
+        }
+      }
       const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', attempt ? .8 : .86));
       if (!blob || blob.size > 450000 || blob.type !== 'image/jpeg') continue;
       const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -37,12 +56,16 @@ export async function optimize(file: File) {
       const jpeg = new Uint8Array(bytes.length - offset + 2);
       jpeg.set([255,216]);
       jpeg.set(bytes.subarray(offset), 2);
-      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', jpeg));
-      const hash = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
-      let binary = '';
-      for (let i = 0; i < jpeg.length; i += 8192) binary += String.fromCharCode(...jpeg.subarray(i, i + 8192));
-      return { url: '/pageferry-media/' + hash + '.jpg', encoded: btoa(binary) };
+      return photo(jpeg,'jpg');
     }
     throw new Error(ui("Could not reduce this image to 450 KB. Try a smaller photo."));
   } finally { bitmap.close(); }
+}
+
+async function photo(bytes:Uint8Array<ArrayBuffer>,extension:string){
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+      const hash = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      return { url: '/pageferry-media/' + hash + '.' + extension, encoded: btoa(binary) };
 }

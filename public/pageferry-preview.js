@@ -38,6 +38,15 @@
           }
         }
       }
+      for(const [key,selector,attribute] of [
+        ['title','title',''],['description','meta[name="description"]','content'],
+        ['canonical','link[rel="canonical"]','href'],['robots','meta[name="robots"]','content'],
+        ['social','meta[property="og:title"]','content'],['summary','meta[property="og:description"]','content'],
+        ['image','meta[property="og:image"]','content']
+      ]){
+        const el=document.head.querySelector(selector);
+        items.push({id:'pf-seo-'+key,kind:key==='canonical'||key==='image'?'link':'text',value:(attribute?el?.getAttribute(attribute):el?.textContent)||''});
+      }
       send('public-fields',{path:location.pathname,items});
     };
     function checkPublicFields(){
@@ -202,7 +211,7 @@
         if (!data.value) { node.removeAttribute(attribute); continue; }
         if (data.kind === 'image' && typeof data.image === 'string' && data.image.length <= 600000 && /^[A-Za-z0-9+/]+={0,2}$/.test(data.image)) {
           node.removeAttribute('srcset');
-          node.src = 'data:image/jpeg;base64,' + data.image;
+          node.src = ('data:image/'+(data.value.endsWith('.webp')?'webp':'jpeg')+';base64,') + data.image;
           continue;
         }
         let url;

@@ -1,3 +1,4 @@
+import { metadata } from './seo.ts';
 import { parse, type DefaultTreeAdapterTypes as Tree } from 'parse5';
 import type { Document, Field, Values } from './content.ts';
 import { InputError } from './schema.ts';
@@ -62,8 +63,10 @@ function inspect(source:string,marked=false,astro=false){
 }
 function match(source:string,doc:Document){
   const slots=inspect(source,true).slots;
+  if(doc.fields.some(f=>f.path.startsWith('/seo/')))slots.push(...metadata(source).map(s=>({...s,insert:s.start})));
   return doc.fields.map(f=>{
     const slot=slots.find(s=>s.field.id===f.id);
+    if(slot && f.path.startsWith('/seo/') && slot.field.path===f.path && slot.field.kind===f.kind)return slot;
     if(!slot||slot.field.path!==f.path||(f.kind==='image')!==(slot.field.kind==='image')||!['text','paragraph','image'].includes(f.kind))throw fail();
     return slot;
   });
@@ -74,6 +77,7 @@ export function htmlValues(source:string,doc:Document){
 function escape(text:string){return text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');}
 export function editHtml(source:string,doc:Document,values:Values){
   const updated=replace(source,match(source,doc).filter(s=>values[s.field.id]!==s.value).map(s=>{
+    if('render' in s && typeof s.render==='function')return {...s,value:s.render(values[s.field.id])};
     const v=escape(values[s.field.id]);
     return {...s,value:s.field.kind==='image'?'src="'+v+'"':v};
   }));
@@ -105,6 +109,20 @@ export function markupPlan(source:string,astro:boolean){
     if(bridge){
       const end=bodyEnd<0?template.length:bodyEnd;
       edits.push({start:end,end,value:'\n<script '+(astro?'is:inline ':'')+'src="'+bridge+'/pageferry-preview.js" data-pageferry-editor="'+bridge+'" defer></script>\n'});
+    }
+    if(astro){
+      for(const slot of metadata(template)){
+        if(/[{}]/.test(template.slice(slot.start,slot.end))||template.slice(slot.start,slot.end).includes('set:'))continue;
+        const id=slot.field.id;
+        const expr='pageferryCopy["'+id+'"]';
+        const marker='__PAGEFERRY_SEO_VALUE__';
+        const markup=slot.render(marker);
+        const replacement=id==='pf-seo-title'?markup.replace(marker,'{'+expr+'}'):markup.replace('"'+marker+'"','{'+expr+'}');
+        if(!replacement.includes(expr))continue;
+        edits.push({start:slot.start,end:slot.end,value:'{'+expr+' && ('+replacement.trim()+')}'});
+        fields.push({...slot.field,path:'/'+id});
+        values[id]=slot.value;
+      }
     }
     const imp='import pageferryCopy from "'+importPath+'";\n';
     const prefix=!astro?'':offset?source.slice(0,offset).replace(/^---[ \t]*\r?\n/,m=>m+imp):'---\n'+imp+'---\n';

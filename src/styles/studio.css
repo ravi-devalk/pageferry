@@ -390,3 +390,16 @@ dialog.media-dialog {width:min(62rem,94vw)}
 .photo-grid img {width:100%;height:8rem;background:var(--paper);object-fit:contain}
 .photo-grid small,.photo-grid strong {display:block;margin-block:.4rem}
 .media-dialog canvas {max-width:100%;max-height:40dvh;display:block;margin:auto}
+.seo-panel {border-block:thin solid var(--line);margin-block:1rem;padding-block:.85rem}
+.seo-panel summary {font-weight:650;cursor:pointer}
+.seo-result,.seo-social {margin-block:1rem;overflow-wrap:anywhere;line-height:1.45}
+.seo-result strong,.seo-social strong {display:block}
+.seo-result strong {color:var(--blue);font-size:1.2rem}
+.seo-result p,.seo-social p {font-size:.875rem;margin:.25rem 0}
+.seo-social {border:thin solid var(--line);padding:.75rem}
+.seo-social img {width:100%;aspect-ratio:1.91;object-fit:cover}
+.seo-panel select {width:100%;padding:.65rem}
+.first-steps {position:fixed;bottom:1rem;left:1rem;max-width:min(23rem,calc(100vw - 2rem));background:var(--paper);color:var(--ink);border:thin solid var(--blue);padding:1rem;box-shadow:0 .4rem 1rem #091c3120;z-index:10}
+.first-steps p {margin:.5rem 0;line-height:1.45}
+.tour-focus {outline:.18rem solid var(--apricot);outline-offset:.15rem}
+[data-history-body] li>div {flex-wrap:wrap}

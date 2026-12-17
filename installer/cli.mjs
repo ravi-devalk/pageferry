@@ -1,3 +1,4 @@
+import {execFileSync,spawn} from 'node:child_process';
 import {inspect} from './setup.ts';
 import {readdirSync,readFileSync,writeFileSync,mkdirSync,mkdtempSync,renameSync,lstatSync,unlinkSync} from 'node:fs';
 import {dirname,join} from 'node:path';
@@ -30,9 +31,32 @@ function check(path){
   part+='/';
  }
 }
+function originRepo(){
+  try{
+    if(execFileSync('git',['rev-parse','--show-prefix'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim())return;
+    const origin=execFileSync('git',['remote','get-url','origin'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();
+    return origin.match(/^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([\w-]+\/[\w.-]+?)(?:\.git)?$/i)?.[1];
+  }catch{return undefined}
+}
+async function question(text){
+  const rl=createInterface({input:process.stdin,output:process.stdout});
+  try{return (await rl.question(text)).trim()}finally{rl.close()}
+}
+async function connect(){
+  const repo=originRepo();
+  const url=new URL(nl?'/nl/admin/':'/admin/','https://pageferry.app');
+  url.searchParams.set('connect','1');
+  if(repo)url.searchParams.set('repo',repo);
+  console.log(t('Open Studio after committing and pushing your changes:','Open Studio nadat je de wijzigingen hebt gecommit en gepusht:'),url.href);
+  if(!flags.yes&&process.stdin.isTTY&&/^[jy]$/i.test(await question(t('Open Studio now? [y/N] ','Studio nu openen? [j/N] ')))){
+    const command=process.platform==='darwin'?'open':process.platform==='win32'?'rundll32':'xdg-open';
+    const child=spawn(command,process.platform==='win32'?['url.dll,FileProtocolHandler',url.href]:[url.href],{stdio:'ignore',detached:true});
+    child.on('error',()=>console.log(url.href));child.unref();
+  }
+}
 async function run(){
  if(!['init','doctor'].includes(cmd)){
-  console.log('Pageferry 1.1.0\nnode pageferry.mjs init [index.html …] [--site https://…] [--dry] [--yes]\nnode pageferry.mjs doctor [--fix] [--lang nl]');
+  console.log('Pageferry 1.2.0\nnode pageferry.mjs init [index.html …] [--site https://…] [--dry] [--yes]\nnode pageferry.mjs doctor [--fix] [--lang nl]');
   if(cmd)process.exitCode=1;
   return;
  }
@@ -42,6 +66,7 @@ async function run(){
  for(const p of pages)console.log(p.path,p.count,t('fields','velden'));
  issues.forEach(i=>console.log('! '+i));
  if(cmd==='doctor'&&!installed)throw Error(t('Run init first.','Voer eerst init uit.'));
+ if(installed&&cmd==='init'&&!flags.dry&&!fixes.size&&!issues.length)return connect();
  if(installed&&fixes.size)console.log('doctor --fix',...fixes.keys());
  if(installed&&(cmd==='init'||!flags.fix||!fixes.size)){
    if(fixes.size||issues.length)process.exitCode=1;
@@ -50,7 +75,9 @@ async function run(){
  }
  const selected=selection.length?selection:pages.map(p=>p.path);
  if(selection.some(p=>!pages.some(f=>f.path===p))||new Set(selection).size!==selection.length)throw Error(t('Check the file selection','Controleer de bestandskeuze'));
- const changes=installed?fixes:plan(selected,flags.site);
+ const site=flags.site||(!installed&&!flags.yes&&!flags.dry&&process.stdin.isTTY?
+   await question(t('Website address (https://…, Enter to skip): ','Websiteadres (https://…, Enter om over te slaan): ')):'');
+ const changes=installed?fixes:plan(selected,site);
  for(const path of changes.keys()){
    check(path);
    if(lstatSync(path,{throwIfNoEntry:false})&&!originals.has(path))throw Error('Conflict '+path);
@@ -86,7 +113,7 @@ async function run(){
    for(const p of done.reverse())originals.has(p)?writeFileSync(p,originals.get(p)):unlinkSync(p);
    throw e;
  }
- console.log(t('Review and commit the files. Connect GitHub in Studio.','Controleer en commit de bestanden. Koppel GitHub in Studio.'),'https://pageferry.app/admin/?connect=1');
+ if(cmd==='init')await connect();
  if(installed&&issues.length)process.exitCode=1;
 }
 run().catch(e=>{console.error(e.message);process.exitCode=1});

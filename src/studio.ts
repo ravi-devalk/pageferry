@@ -1,3 +1,4 @@
+import {seoPanel,firstSteps} from './enhancements';
 import {ui,localePrefix} from './i18n/studio';
 import {designer,library,pageTree} from './studio-tools';
 import {watchDeployment} from './deployment';
@@ -15,7 +16,7 @@ type OpenDoc = {
   doc: Document; values: Values; sha: string; configSha: string; preview: string | null;
   draft: { media?: Media; revision: string; base: string; configSha: string; values: Values | null; saved: number } | null;
 };
-type Item = { id: string; actor: string; url?: string; created_at: number };
+type Item = { backup?:number; id: string; actor: string; url?: string; created_at: number };
 type Workspace = { opened?: OpenDoc; config: Config | null; project: Project; configSha: string | null };
 
 const root = document.querySelector<HTMLElement>('#studio')!;
@@ -124,17 +125,32 @@ function login() {
 }
 
 async function accept(token: string) {
+  const account=await api<Session>('/api/session');
+  const signup=!account.user;
   studioPage(ui("Join a workspace."), `${localePrefix}/admin/`, `<p>${ui("Open the website you were invited to edit. This link can be used once.")}</p>
-    <button class="button button-blue" type="button" data-accept>${ui("Accept invitation")}</button>`);
-  buttonAction(node<HTMLButtonElement>('[data-accept]'), async () => {
-    const result = await api<{ project: string }>('/api/auth/invite', { token });
-    const account = await api<Session>('/api/session');
-    if (account.user && !account.user.github) {
-      location.replace(`${localePrefix}/admin/?account=setup&project=` + encodeURIComponent(result.project));
-      return;
-    }
-    location.replace(`${localePrefix}/admin/?project=` + encodeURIComponent(result.project));
-  });
+    <form data-join method="post">
+    ${signup?`<label class="stack-label" for="join-login">${ui("Username")}</label>
+      <input id="join-login" autocomplete="username" required minlength="3" maxlength="48" pattern="[A-Za-z0-9][A-Za-z0-9._\\-]{2,47}">
+      <label class="stack-label" for="join-password">${ui("Choose a password")}</label>
+      <input id="join-password" type="password" autocomplete="new-password" minlength="15" maxlength="128" required>
+      <small>${ui("Choose a password with 15 to 128 characters.")}</small>
+      <label class="stack-label" for="join-repeat">${ui("Repeat password")}</label>
+      <input id="join-repeat" autocomplete="new-password" type="password" required>`:`<p>${textEscape(account.user!.name)}</p>`}
+    <p><button class="button button-blue" type="submit" data-accept>${ui("Accept invitation")}</button></p></form>`);
+  node<HTMLFormElement>('[data-join]').onsubmit=async event=>{
+    event.preventDefault();
+    const button=node<HTMLButtonElement>('[data-accept]');
+    if(button.disabled)return;
+    const password=signup?node<HTMLInputElement>('#join-password').value:'';
+    if(signup&&password!==node<HTMLInputElement>('#join-repeat').value)return notice(ui("Passwords do not match."),true);
+    button.disabled=true;
+    try{
+      const payload=signup?{token,username:node<HTMLInputElement>('#join-login').value,password}:{token};
+      const result=await api<{project:string}>('/api/auth/invite',payload);
+      sessionStorage.setItem('pf-tour',result.project);
+      location.replace(`${localePrefix}/admin/?project=`+encodeURIComponent(result.project));
+    }catch(error){notice(errorMessage(error),true);button.disabled=false}
+  };
 }
 
 async function dashboard() {
@@ -237,6 +253,7 @@ async function dashboard() {
 }
 
 async function connectProject(preferred = "", firstGrant = false) {
+  const requestedRepo=sessionStorage.getItem('pf-repo')||'';
   const installs = await api<{ id: number; account: string; organization?:boolean }[]>('/api/github/installations');
   studioPage(ui("Connect your website."), `${localePrefix}/admin/?dashboard=1`, `
     <p>${installs.length?ui("Choose a repository below. Missing yours? Add it to the selected GitHub account."):ui("On GitHub, choose “Only select repositories” and select your website. Pageferry needs access to read files and commit your edits.")}</p>
@@ -252,7 +269,8 @@ async function connectProject(preferred = "", firstGrant = false) {
     if(access.isConnected)void connectProject(input?.value, !installs.length).catch(e=>notice(errorMessage(e),true));
   },{once:true});
   if (!installs.length) return;
-  const requested=preferred||query.get('installation_id');
+  const matching=installs.find(i=>i.account.toLowerCase()===requestedRepo.split('/')[0].toLowerCase());
+  const requested=preferred||query.get('installation_id')||(matching&&String(matching.id));
   if(requested && installs.some(item=>String(item.id)===requested))input.value=requested;
   if(access) {
     const other=access.cloneNode(true) as HTMLAnchorElement;
@@ -276,11 +294,18 @@ async function connectProject(preferred = "", firstGrant = false) {
       `<p>${ui("No manageable repositories on this page.")}</p>`;
     for (const button of target.querySelectorAll<HTMLButtonElement>('[data-repository]')) {
       buttonAction(button, async () => {
+        sessionStorage.removeItem('pf-repo');
         const created = await api<{ id: string }>('/api/projects', { installation: Number(selected), repo: button.dataset.repository });
         location.assign(`${localePrefix}/admin/?project=` + encodeURIComponent(created.id));
       });
     }
-    if(firstGrant && installs.length===1 && result.items.length===1 && !result.more && page===1) {
+    const suggested=Array.from(target.querySelectorAll<HTMLButtonElement>('[data-repository]')).find(b=>b.dataset.repository?.toLowerCase()===requestedRepo.toLowerCase());
+    if(suggested){
+      suggested.closest('ul')?.prepend(suggested.closest('li')!);
+      suggested.focus();
+      notice(ui("Check the suggested repository and choose Connect."));
+    }
+    if(!requestedRepo && firstGrant && installs.length===1 && result.items.length===1 && !result.more && page===1) {
       firstGrant=false;
       target.querySelector<HTMLButtonElement>('[data-repository]')?.click();
     }
@@ -592,9 +617,11 @@ async function manageTeam(project: Project) {
     <h2>${ui("Invitation link")}</h2>
     <p>${ui("Alternatively, send a private link. It works once and expires in 72 hours.")}</p>
     <form data-invite class="invite-form"><label for="invite-name">${ui("Name")}</label>
-      <div class="action-row"><input id="invite-name" maxlength="80" required />
+      <input id="invite-name" maxlength="80" required />
+      <label class="stack-label" for="invite-mail">${ui("Email address (optional)")}</label>
+      <div class="action-row"><input type="email" id="invite-mail" maxlength="254" autocomplete="off" />
       <button class="button button-blue" type="submit">${ui("Create invitation")}</button></div></form>
-    <div data-invite-result hidden><label class="stack-label" for="invite-link">${ui("Private invitation link")}</label>
+    <div data-invite-result hidden><p><a class="text-link" data-mail>${ui("Open invitation in your mail app")}</a></p><label class="stack-label" for="invite-link">${ui("Private invitation link")}</label>
       <div class="action-row"><input id="invite-link" readonly /><button type="button" class="quiet-button" data-copy>${ui("Copy link")}</button></div>
       <p class="field-help">${ui("Send this link directly to the intended person.")}</p></div>
     <ul class="line-list">
@@ -654,7 +681,10 @@ async function manageTeam(project: Project) {
       .then(reply => {
         node('[data-invite-result]').hidden = false;
         const input = node<HTMLInputElement>('#invite-link');
-        input.value = reply.url;
+        input.value = localePrefix?reply.url.replace('/admin/#','/nl/admin/#'):reply.url;
+        const email=node<HTMLInputElement>('#invite-mail').value.trim();
+        const message=ui("Use this one-time link within 72 hours to set up your Pageferry account.")+'\n\n'+input.value;
+        node<HTMLAnchorElement>('[data-mail]').href='mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent(ui("Edit your website with Pageferry"))+'&body='+encodeURIComponent(message);
         input.focus();
         input.select();
         notice(ui("Invitation created."));
@@ -700,6 +730,7 @@ async function editor(project: Project, config: Config, id: string, configSha?: 
   pageScope = new AbortController();
   const {signal} = pageScope;
   const doc = opened.doc;
+  for(const field of doc.fields)if(field.id.startsWith('pf-seo-'))field.label=ui(field.label);
   let latest = opened.values;
   let draft = opened.draft;
   let base = draft?.base ?? opened.sha;
@@ -947,7 +978,7 @@ async function editor(project: Project, config: Config, id: string, configSha?: 
     const image = field.kind === 'image' && Object.hasOwn(photos, value) ? photos[value] : undefined;
     if (field.kind === 'image') {
       const thumb = node<HTMLImageElement>('#thumb-' + field.id);
-      if (image) thumb.src = 'data:image/jpeg;base64,' + image;
+      if (image) thumb.src = ('data:image/'+(image.startsWith('UklGR')?'webp':'jpeg')+';base64,') + image;
       else thumb.removeAttribute('src');
       thumb.hidden = !image;
     }
@@ -1071,7 +1102,9 @@ async function editor(project: Project, config: Config, id: string, configSha?: 
     return false;
   }
 
+  const refreshSeo=seoPanel(root,doc.fields,()=>values,opened.preview||config.site||'');
   function sync() {
+    refreshSeo();
     dirty = doc.fields.some(field => values[field.id] !== saved[field.id]);
     state.dataset.dirty = String(dirty);
     const changes = doc.fields.filter(changed).length;
@@ -1351,7 +1384,7 @@ async function editor(project: Project, config: Config, id: string, configSha?: 
         if (photo) {
           const image = new Image();
           image.alt = field.label;
-          image.src = 'data:image/jpeg;base64,' + photo;
+          image.src = ('data:image/'+(photo.startsWith('UklGR')?'webp':'jpeg')+';base64,') + photo;
           part.append(image);
         }
         row.append(part);
@@ -1426,6 +1459,7 @@ async function editor(project: Project, config: Config, id: string, configSha?: 
     node('[data-history-body]').innerHTML = items.length ? `<ul class="line-list">${items.map(item => `<li><div>
       <strong>${textEscape(item.actor)}</strong><span>${fullDate(item.created_at)}</span>
       ${item.url ? `<a class="text-link" href="${textEscape(item.url)}" target="_blank" rel="noopener">${ui("View commit")} ${externalIcon}</a>` : ''}
+      ${item.backup?`<button class="quiet-button" type="button" data-before data-restore="${textEscape(item.id)}">${ui("Restore previous version")}</button>`:''}
       <button class="quiet-button" type="button" data-restore="${textEscape(item.id)}">${ui("Use as draft")}</button></div></li>`).join('')}</ul>` :
       `<p>${ui("No publications for this page yet.")}</p>`;
     for (const button of root.querySelectorAll<HTMLButtonElement>('[data-restore]')) {
@@ -1433,17 +1467,20 @@ async function editor(project: Project, config: Config, id: string, configSha?: 
         if (dirty && !confirm(ui("Replace the unsaved changes in this editor with these published values?"))) return;
         const version = demo ? {
           configSha: 'example', values: localRead<(Item & { values: Values })[]>('example-history', []).find(item => item.id === button.dataset.restore)?.values,
-        } : await api<{ configSha: string; values: Values }>(draftRoute + '/history/' + button.dataset.restore);
+        } : await api<{ configSha: string; values: Values }>(draftRoute + '/history/' + button.dataset.restore + (button.hasAttribute('data-before')?'?before=1':''));
         historyDialog.close();
         if (version.configSha !== opened.configSha || !version.values) throw new Error(ui("This version uses an earlier field layout. Open the GitHub commit to review it."));
         remember();
-        values = { ...version.values };
+        values = { ...latest, ...version.values };
         for(const field of doc.fields)if(!can(field))values[field.id]=latest[field.id];
         if (node('.edit-panel').hidden) fullPreview(false);
         clearFilters();
         refreshFields();
         sync();
-        notice(ui("Publication loaded as an unsaved draft."));
+        if(button.hasAttribute('data-before')){
+          await saveNow();
+          notice(ui("Backup restored as a draft. Review it before publishing."));
+        }else notice(ui("Publication loaded as an unsaved draft."));
       });
     }
     historyDialog.showModal();
@@ -1509,6 +1546,10 @@ async function editor(project: Project, config: Config, id: string, configSha?: 
   if(expanded)fullPreview(true);
   refreshFields();
   sync();
+  if(!demo && project.role==='editor' && sessionStorage.getItem('pf-tour')===project.id){
+    sessionStorage.removeItem('pf-tour');
+    firstSteps(root);
+  }
 }
 
 async function start() {

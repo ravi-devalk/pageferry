@@ -125,7 +125,7 @@ export function library(api:Api,path:string,send:Send,targets:Field[],target:str
   const source=async(item:Photo,large=false)=>{
     if(!item.site){
       if(!cache.has(item.url))cache.set(item.url,(await api<{photo:string}>(path,{action:'get',url:item.url})).photo);
-      return 'data:image/jpeg;base64,'+cache.get(item.url);
+      return ('data:image/'+(item.url.endsWith('.webp')?'webp':'jpeg')+';base64,')+cache.get(item.url);
     }
     return new Promise<string>((resolve,reject)=>{
       const timer=setTimeout(()=>reject(new Error(ui("Unlock the website preview to view its photos."))),12000);

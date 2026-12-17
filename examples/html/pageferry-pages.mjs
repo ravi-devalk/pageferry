@@ -17,7 +17,7 @@ export function renderPage(page,media={},edit=false){
     const text=d.text?'<p>'+escape(d.text)+'</p>':'';
     const link=address(d.link);
     const button=d.button&&link?'<a class="pf-action" href="'+link+'">'+escape(d.button)+'</a>':'';
-    const src=Object.hasOwn(media,d.image)?'data:image/jpeg;base64,'+escape(media[d.image]):address(d.image,true);
+    const src=Object.hasOwn(media,d.image)?('data:image/'+(d.image.endsWith('.webp')?'webp':'jpeg')+';base64,')+escape(media[d.image]):address(d.image,true);
     const image=src?'<img src="'+src+'" alt="'+escape(d.alt)+'" loading="lazy">':'';
     const contents={
       hero:'<div>'+heading+text+button+'</div>'+image,
