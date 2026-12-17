@@ -1,0 +1,46 @@
+name: Pageferry uptime
+on:
+  schedule:
+    - cron: '2-59/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      test_mail:
+        description: Send one test email
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pageferry-uptime
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.repository == 'ravi-devalk/pageferry' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    outputs:
+      state: ${{ steps.check.outputs.state }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: npm ci --prefix .github/uptime --ignore-scripts --no-audit --no-fund
+      - id: check
+        run: node .github/uptime/probe.mjs
+  report:
+    needs: probe
+    name: Status ${{ needs.probe.outputs.state }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: node .github/uptime/report.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE: ${{ needs.probe.outputs.state }}
+          TEST_MAIL: ${{ inputs.test_mail }}
+          RESEND_KEY: ${{ secrets.PAGEFERRY_MONITOR_RESEND }}
+          RECIPIENT: ${{ secrets.PAGEFERRY_ALERT_TO }}
