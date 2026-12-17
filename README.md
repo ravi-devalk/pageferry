@@ -4,6 +4,28 @@ Edit text and photos on a static website by clicking the rendered page. Pageferr
 
 [Try Studio](https://pageferry.app/admin/?demo=1) · [Documentation](https://pageferry.app/guide/) · [Nederlandse installatiehandleiding](installer/START-NL.md) · [Releases](https://github.com/ravi-devalk/pageferry/releases)
 
+## Install Pageferry on your site
+
+Open a terminal in the root of your HTML or Astro site. Use Node.js 22.12 or later and start on a clean Git branch.
+
+```sh
+npx pageferry init
+```
+
+Enter your public HTTPS address. Review the files and confirm the changes. Run `npx pageferry doctor` and test your build. Commit the new and changed files and push them to GitHub. Open the Studio link from the terminal to connect your repository.
+
+Use `npx pageferry init --dry` to preview changes. See the [installation guide](installer/README.md) or [npm package](https://www.npmjs.com/package/pageferry).
+
+### Pageferry installeren
+
+Open de terminal in de hoofdmap van je HTML- of Astro-site. Gebruik Node.js 22.12 of nieuwer. Met deze opdracht krijg je de vragen in het Nederlands.
+
+```sh
+npx pageferry init --lang nl
+```
+
+Vul je HTTPS-adres in. Bekijk de bestanden en bevestig de wijzigingen. Volg de [Nederlandse handleiding](installer/START-NL.md) om je site te testen en GitHub te koppelen.
+
 ## Run the editor locally
 
 Use Node.js 22.12 or newer.
@@ -17,20 +39,6 @@ npm run demo
 ```
 
 Open [the local editor](http://127.0.0.1:4177/). Click the orchard headline, write a new one and save the draft. Reload the page to check it. Choose **Try publishing** and confirm. The example saves drafts, publications and history in your browser. You can try it without a GitHub account.
-
-## Connect your own HTML or Astro site
-
-Build with `npm run build` or download the CLI from [Releases](https://github.com/ravi-devalk/pageferry/releases/latest). Keep the CLI outside your website. Start on a clean branch in your site's root and replace the example address with your public HTTPS address.
-
-```sh
-node /path/to/pageferry.mjs init --site https://example.org --dry
-node /path/to/pageferry.mjs init --site https://example.org
-node /path/to/pageferry.mjs doctor
-git status --short
-git diff
-```
-
-Review new files as well as changes to tracked files. Check your build before committing. The CLI runs locally. The generated admin shortcut points to [hosted Studio](https://pageferry.app/admin/?connect=1). Connect the intended GitHub repository there to publish changes through Pageferry. Your host must deploy the branch you edit.
 
 ## What's included
 

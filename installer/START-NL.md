@@ -4,12 +4,22 @@
 Zie je index.html en pageferry.json in dit pakket? Pak alles uit en zet de inhoud in een nieuwe GitHub-repository. Zet index.html in de hoofdmap. Koppel de repository aan je hosting. Kies voor Cloudflare Pages de hoofdmap zonder bouwcommando. Open https://pageferry.app/nl/admin/?connect=1 en kies je repository. Stel in Studio de voorvertoning in met het HTTPS-adres van de site en pad /. Test een kop, bewaar het concept en controleer de publicatie op je site. Via /admin open je Studio.
 
 ## Bestaande HTML- of Astro-site
-Maak eerst een Git-branch. Open de terminal in je projectmap. Gebruik Node.js 22.12 of nieuwer. Voer de volgende opdrachten uit met het pad naar de uitgepakte CLI buiten je website. Vervang het voorbeeldadres door je eigen adres.
+Open de terminal in de hoofdmap van je HTML- of Astro-site. Gebruik Node.js 22.12 of nieuwer. Begin op een Git-branch zonder lokale wijzigingen.
 
-    node /pad/naar/pageferry.mjs init --site https://voorbeeld.nl --lang nl
-    node /pad/naar/pageferry.mjs doctor --lang nl
+    npx pageferry init
 
-Je ziet de bestanden vóór je bevestigt. Voeg --dry toe om alleen te kijken. Geef na init eventueel alleen de gewenste bestanden op, bijvoorbeeld index.html. De scan leest maximaal 100 statische pagina’s. Kies maximaal 30 pagina’s met elk maximaal 50 velden. Controleer de wijzigingen met git diff. Test je build en commit ook de nieuwe bestanden. Koppel GitHub in Studio. Gebruik doctor --fix om een ontbrekende /admin-link toe te voegen. Bestaande beheerroutes blijven staan. Controleer op je host of de pagina in Studio mag laden. De lokale controle test geen hosting of GitHub-rechten.
+Wil je de vragen in het Nederlands? Gebruik `npx pageferry init --lang nl`.
+
+1. Geef npm toestemming om Pageferry te installeren als daarom wordt gevraagd. Vul het openbare HTTPS-adres van je site in.
+2. Bekijk de lijst met bestanden en bevestig de wijzigingen. Controleer de installatie met `npx pageferry doctor --lang nl`.
+3. Test je build. Controleer de nieuwe en gewijzigde bestanden. Commit ze en push ze naar GitHub.
+4. Open de Studio-link uit de terminal en koppel je repository. Ga na publicatie naar `/admin` op je site.
+
+Met `npx pageferry init --dry` bekijk je de wijzigingen vooraf. Met `npx pageferry init index.html` kies je één bestand. De scan leest maximaal 100 statische pagina’s. Kies maximaal 30 pagina’s met elk maximaal 50 velden.
+
+Gebruik `npx pageferry doctor --fix` om een ontbrekende link naar `/admin` toe te voegen. Bestaande beheerroutes blijven staan. Controleer de live voorvertoning en je GitHub-rechten apart.
+
+Gebruik je het zipbestand? Pak de CLI buiten je website uit. Voer in de projectmap `node /pad/naar/pageferry.mjs init --lang nl` uit met het juiste bestandspad.
 
 ## Optionele paginabouwer voor Astro
 Heb je README-pageferry.md? Installeer eerst Pageferry. Voeg daarna de bestanden uit het Astro-pakket samen met je project. Behoud je eigen bestanden. Houd /pages/ vrij, gebruik een afsluitende slash en stel site in astro.config.mjs in. Voeg aan pageferry.json naast documents de volgende eigenschap toe.
