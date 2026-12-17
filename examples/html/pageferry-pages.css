@@ -1,0 +1,19 @@
+[data-pf-canvas] {color:inherit;font:inherit;overflow-wrap:anywhere;--pf-gap:clamp(1.25rem,5vw,5rem)}
+[data-pf-canvas] .pf-section,.pf-title {display:block;min-height:0;margin:0;padding:var(--pf-gap);color:inherit;border:0}
+[data-pf-canvas] .pf-section>div {padding:0}
+[data-pf-canvas] .pf-section :where(h1,h2,p,blockquote,figure,hr) {margin:0}
+[data-pf-canvas] .pf-section :where(p,figcaption) {white-space:pre-line;line-height:1.55;max-width:65ch}
+[data-pf-canvas] .pf-section :where(h1,h2,summary)+p, [data-pf-canvas] :where(cite,figcaption) {display:block;margin-top:1rem}
+[data-pf-canvas] .pf-section img {display:block;width:100%;height:auto;min-height:0;object-fit:cover}
+[data-pf-canvas] :is(.pf-hero,.pf-split).pf-illustrated {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:var(--pf-gap)}
+[data-pf-canvas] :is(.pf-hero,.pf-split) img {aspect-ratio:5/4}
+[data-pf-canvas] .pf-quote p {font-size:clamp(1.5rem,4vw,3rem);line-height:1.17}
+[data-pf-canvas] .pf-action a,[data-pf-canvas] a.pf-action {display:inline-block;margin-top:1rem}
+[data-pf-canvas] section.pf-action {text-align:center}
+[data-pf-canvas] section.pf-action p {margin-inline:auto}
+[data-pf-canvas] :is(.pf-question,.pf-divider) {padding-block:1rem}
+[data-pf-canvas] summary {font-weight:600;cursor:pointer}
+[data-pf-canvas] [tabindex] {cursor:pointer;outline:1px dashed currentColor;outline-offset:-3px}
+[data-pf-canvas] :is([data-selected],[tabindex]:hover,[tabindex]:focus-visible) {outline:3px solid currentColor;outline-offset:-4px}
+[data-pf-nav] {display:flex;flex-wrap:wrap;gap:1em;font-size:1rem}
+@media(max-width:600px){[data-pf-canvas] :is(.pf-hero,.pf-split).pf-illustrated{grid-template-columns:1fr}}

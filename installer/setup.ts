@@ -1,0 +1,79 @@
+import {discover,candidate} from '../engine/install.ts';
+import {readConfig,readValues,validateValues,parseJson,documentLimit,safeSite,type Document} from '../engine/content.ts';
+const editor='https://pageferry.app';
+export const admin='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Pageferry Studio</title><meta http-equiv="refresh" content="0;url='+editor+'/admin/"><a href="'+editor+'/admin/">Pageferry Studio</a></html>\n';
+const shortcut=(site?:string)=>site?admin.replaceAll(editor+'/admin/',editor+'/admin/?site='+encodeURIComponent(new URL(site).host)):admin;
+type Source={size:number, text:()=>Promise<string>};
+export type Sources=Map<string,Source>;
+export const json=(v:unknown)=>JSON.stringify(v,null,2)+'\n';
+const config='pageferry.json';
+export async function inspect(files:Sources,nl:boolean){
+ const t=(en:string,n:string)=>nl?n:en;
+ const names=[...files.keys()];
+ const installed=files.has(config);
+ const {framework,possible}=discover(names.filter(path=>path.toLowerCase()!==config).map(path=>({path,size:files.get(path)!.size,mode:'100644'})));
+ const astro=framework==='Astro';
+ const adminPath=(astro?'public/':'')+'admin/index.html';
+ const conflict=names.some(p=>/^(public\/|src\/pages\/)?admin([./]|$)/i.test(p)||/^functions\/admin[./]/i.test(p));
+ const issues:string[]=[], fixes=new Map<string,string>();
+ const read=async(path:string)=>{
+   const file=files.get(path);
+   if(!file||file.size>documentLimit)throw Error(path+' '+t('missing or over 200 KB','ontbreekt of is groter dan 200 kB'));
+   return file.text();
+ };
+ const pages:{path:string,count:number}[]=[];
+ const supported=astro||framework==='HTML';
+ if(!supported)issues.push(t('Use Studio to map content manually for this framework.','Koppel de inhoud voor dit framework handmatig in Studio.'));
+ if(supported&&!conflict)fixes.set(adminPath,admin);
+ else if(supported&&!files.has(adminPath)&&!files.has('src/pages/admin.astro'))issues.push(t('Check the existing /admin route.','Controleer de bestaande route /admin.'));
+ if(installed){
+   const cfg=readConfig(parseJson(await read(config)));
+   if(fixes.has(adminPath))fixes.set(adminPath,shortcut(cfg.site));
+   for(const doc of cfg.documents){
+     try{
+       const contents=await read(doc.file);
+       validateValues(readValues(contents,doc),doc);
+       pages.push({path:doc.file,count:doc.fields.length});
+       if(/\.html?$/.test(doc.file)&&!contents.includes('pageferry-preview.js')&&doc.page){
+         const script='<script src="'+editor+'/pageferry-preview.js" data-pageferry-editor="'+editor+'" defer></script>';
+         if(contents.includes('data-pageferry-field')&&/<\/body>/i.test(contents)&&new TextEncoder().encode(contents+script).length<=documentLimit)
+            fixes.set(doc.file,contents.replace(/<\/body>/i,script+'$&'));
+         else issues.push(doc.file+' · '+t('Check preview script','Controleer het voorbeeldscript'));
+       }
+     }catch(e){issues.push(doc.file+' · '+(e as Error).message)}
+   }
+   if(!cfg.site)issues.push(t('Set your HTTPS address under Preview setup in Studio.','Stel je HTTPS-adres in bij Voorvertoning in Studio.'));
+   if(cfg.builder&&!files.has('content/pageferry-pages.json'))issues.push('content/pageferry-pages.json '+t('missing','ontbreekt'));
+ }
+ const found=new Map<string,NonNullable<ReturnType<typeof candidate>>>();
+ if(!installed&&supported){
+   const paths=new Set(names.map(s=>s.toLowerCase()));
+   for(const path of possible.filter(p=>/\.html?$|\.astro$/.test(p)&&!p.includes('[')).slice(0,100)){
+     const match=candidate(path,await read(path),paths);
+     if(!match?.plan||match.info.fields.length>50)continue;
+     found.set(path,match);
+     pages.push({path,count:match.info.fields.length});
+   }
+   if(!pages.length)issues.push(t('No static fields found. Try the GitHub scan in Studio.','Geen statische velden gevonden. Probeer de GitHub-scan in Studio.'));
+ }
+ function plan(selected:string[],url:string){
+   if(installed||!selected.length||selected.length>30)throw Error(t('Choose 1 to 30 pages.','Kies 1 tot 30 pagina’s.'));
+   const site=url?safeSite(url):undefined;
+   if(site===editor||site==='https://pageferry.pages.dev')throw Error(t('Enter your own site.','Vul je eigen website in.'));
+   const changes=new Map(fixes);
+   if(changes.has(adminPath))changes.set(adminPath,shortcut(site));
+   const documents=selected.map((path,i)=>{
+     const {info,plan}=found.get(path)!;
+     const built=plan!.build(info.fields.map(f=>f.id),editor,'../'.repeat(path.split('/').length-1)+info.file);
+     changes.set(path,built.source);
+     if(path!==info.file)changes.set(info.file,json(built.values));
+     const doc:Document={id:'page-'+(i+1),file:info.file,fields:built.fields,label:info.page==='/'?t('Home','Startpagina'):info.page.slice(1,80),...(site?{page:info.page}:{})};
+     validateValues(readValues(changes.get(doc.file)!,doc),doc);
+     return doc;
+   });
+   changes.set(config,json(readConfig({version:1,name:site?new URL(site).hostname:'Pageferry',site,documents,mediaRoot:astro?'public':'root'})));
+   for(const [path,value] of changes)if(new TextEncoder().encode(value).length>documentLimit)throw Error(path+' > 200 KB');
+   return changes;
+ }
+ return {installed,framework,issues,fixes,pages,plan};
+}

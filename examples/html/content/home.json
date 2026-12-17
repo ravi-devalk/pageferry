@@ -1,0 +1,7 @@
+{
+  "title": "The orchard, in season.",
+  "intro": "Fruit picked at its own pace. Notes from a small orchard and the people who tend it.",
+  "button": "Read the harvest note",
+  "destination": "#harvest",
+  "photo": "/assets/orchard.webp"
+}

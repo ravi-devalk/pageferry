@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "mediaRoot": "root",
+  "name": "Alder & Pear",
+  "documents": [
+    {
+      "id": "home",
+      "label": "Homepage",
+      "file": "content/home.json",
+      "fields": [
+        {
+          "id": "title",
+          "label": "Headline",
+          "path": "/title",
+          "kind": "text"
+        },
+        {
+          "id": "intro",
+          "label": "Introduction",
+          "path": "/intro",
+          "kind": "paragraph"
+        },
+        {
+          "id": "photo",
+          "label": "Image",
+          "path": "/photo",
+          "kind": "image"
+        }
+      ]
+    }
+  ],
+  "builder": {
+    "sections": [
+      "hero",
+      "text",
+      "photo",
+      "split",
+      "quote",
+      "action",
+      "question",
+      "divider"
+    ]
+  }
+}

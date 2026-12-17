@@ -1,0 +1,34 @@
+---
+import { renderPage, navigation } from '../../lib/pageferry-pages.mjs';
+import collection from '../../../content/pageferry-pages.json';
+
+export const prerender = true;
+export function getStaticPaths() {
+  return [
+    ...collection.pages.map((page: {slug:string}) => ({params:{slug:page.slug},props:{page}})),
+    {params:{slug:'preview'},props:{page:null}},
+  ];
+}
+interface Props { page: { title:string;description:string;slug:string;sections:unknown[] } | null }
+const {page} = Astro.props;
+const title = page?.title ?? 'Pageferry page preview';
+const url = Astro.site && new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={page?.description || "Preview your page layout and content in Pageferry before publishing changes."} />
+    {!page && <meta name="robots" content="noindex" />}
+    {page && url && <link rel="canonical" href={url} />}
+    <link rel="stylesheet" href="/pageferry-pages.css" />
+  </head>
+  <body>
+    <a href="#main">Skip to content</a>
+    <header><a href="/">Home</a><nav data-pf-nav set:html={navigation(collection.pages)} /></header>
+    <main id="main" tabindex="-1" data-pf-canvas data-editor={page ? undefined : 'https://pageferry.app'} set:html={page ? renderPage(page) : '<h1>Page preview</h1>'} />
+    {!page && <script is:inline type="module" src="/pageferry-pages.mjs"></script>}
+  </body>
+</html>

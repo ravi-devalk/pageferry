@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env*
+.dev.vars*
+.DS_Store
+*.pem
+*.key
+.wrangler/
+*.log

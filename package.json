@@ -1,0 +1,25 @@
+{
+  "name": "pageferry-core",
+  "version": "1.1.0",
+  "private": true,
+  "license": "MPL-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "demo": "npm run build && node demo.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@simplewebauthn/browser": "14.2.0",
+    "jsonc-parser": "3.3.1",
+    "mdast-util-from-markdown": "2.0.2",
+    "parse5": "8.1.1",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
