@@ -1,4 +1,4 @@
-# Pageferry CLI · 1.2.0
+# Pageferry CLI · 1.2.1
 
 Extract outside your website. Use Node.js 22.12+ in a fresh branch at the root of your HTML or Astro site. Substitute your own HTTPS address.
 

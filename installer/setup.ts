@@ -28,6 +28,18 @@ export async function inspect(files:Sources,nl:boolean){
  else if(supported&&!files.has(adminPath)&&!files.has('src/pages/admin.astro'))issues.push(t('Check the existing /admin route.','Controleer de bestaande route /admin.'));
  if(installed){
    const cfg=readConfig(parseJson(await read(config)));
+   const routes=(astro?'public/':'')+'_redirects';
+   if(fixes.has(adminPath)&&files.has(routes)){
+     const rules=(await read(routes)).split(/\r?\n/).map(line=>line.trim().split(/\s+/));
+     const rule=rules.find(([path])=>path==='/admin'||path==='/admin/');
+     if(rule){
+       fixes.delete(adminPath);
+       const target=editor+'/admin/';
+       if(![target,...(cfg.site?[target+'?site='+encodeURIComponent(new URL(cfg.site).host)]:[])].includes(rule[1])||
+          !['301','302','303','307','308'].includes(rule[2]||'302'))
+         issues.push(t('Check the existing /admin route.','Controleer de bestaande route /admin.'));
+     }
+   }
    if(fixes.has(adminPath))fixes.set(adminPath,shortcut(cfg.site));
    for(const doc of cfg.documents){
      try{

@@ -56,7 +56,7 @@ async function connect(){
 }
 async function run(){
  if(!['init','doctor'].includes(cmd)){
-  console.log('Pageferry 1.2.0\nnode pageferry.mjs init [index.html …] [--site https://…] [--dry] [--yes]\nnode pageferry.mjs doctor [--fix] [--lang nl]');
+  console.log('Pageferry 1.2.1\nnode pageferry.mjs init [index.html …] [--site https://…] [--dry] [--yes]\nnode pageferry.mjs doctor [--fix] [--lang nl]');
   if(cmd)process.exitCode=1;
   return;
  }
