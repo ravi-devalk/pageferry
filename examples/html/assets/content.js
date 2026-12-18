@@ -12,7 +12,8 @@ async function loadContent() {
 loadContent().then(() => {
   if (window.parent === window) return;
   const bridge = document.createElement('script');
-  bridge.src = 'https://pageferry.app/pageferry-preview.js';
+  bridge.src = '/pageferry-preview.js';
+  bridge.integrity = 'sha384-sIoyQV0VNVOZenWnKCbQUYzKaD/HZyIZyMbdmye+JSKJd8gAA/ZDOCJGdBfFTOLL';
   bridge.dataset.pageferryEditor = 'https://pageferry.app';
   document.head.append(bridge);
 }).catch(() => { document.querySelector('#error').hidden = false; });

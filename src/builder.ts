@@ -1,3 +1,4 @@
+import {renderPage} from '../engine/canvas.mjs';
 import {ui,localePrefix} from './i18n/studio';
 import { blocks, limits, pagePath, problems, prefix, validSlug, imagePaths, type BuiltPage, type Section, type Builder, type Kind } from '../engine/sections';
 import { optimize, type Media } from './media';
@@ -142,12 +143,22 @@ async function edit(o:Options,slug:string,created?:BuiltPage){
   const library=el<HTMLDialogElement>('[data-library]'),review=el<HTMLDialogElement>('[data-review]');
   const send=(type:string,data={})=>frame.contentWindow?.postMessage({pageferryBuilder:1,type,...data},origin);
   function paint(reveal=false){
-    if(ready)send('paint',{page,media:files(),edit:!preview,index:selected,reveal});
+    if(!ready)return;
+    if(!opened.preview){
+      const canvas=frame.contentDocument?.querySelector<HTMLElement>('[data-pf-canvas]');
+      if(!canvas)return;
+      canvas.innerHTML=renderPage(page,files(),!preview);
+      const row=canvas.querySelector('[data-pf-row="'+selected+'"]');
+      if(!preview)row?.setAttribute('data-selected','');
+      if(reveal)row?.scrollIntoView({block:'nearest'});
+      return;
+    }
+    send('paint',{page,media:files(),edit:!preview,index:selected,reveal});
   }
   const help=el('[data-help]');
   frame.onload=()=>send('hello');
   window.addEventListener('message',e=>{
-    if(e.origin!==origin||e.source!==frame.contentWindow||e.data?.pageferryBuilder!==1)return;
+    if(!opened.preview||e.origin!==origin||e.source!==frame.contentWindow||e.data?.pageferryBuilder!==1)return;
     if(e.data.type==='login-required'){
       clearTimeout(connectionTimer);
       ready=false;
@@ -166,7 +177,24 @@ async function edit(o:Options,slug:string,created?:BuiltPage){
     frame.setAttribute('sandbox','allow-scripts allow-same-origin');
     frame.src=opened.preview;
   }else{
-    frame.srcdoc=`<!doctype html><html lang="${localePrefix?'nl':'en'}"><meta charset="utf-8"><link rel="stylesheet" href="/pageferry-pages.css">${o.demo?'<link rel="stylesheet" href="/pageferry-orchard.css">':''}<header>${esc(o.name)}</header><main data-pf-canvas data-editor="${esc(origin)}"></main><script type="module" src="/pageferry-pages.mjs"></script></html>`;
+    frame.setAttribute('sandbox','allow-same-origin');
+    frame.onload=()=>{
+      const doc=frame.contentDocument;
+      if(!doc?.querySelector('[data-pf-canvas]'))return;
+      function select(event:Event){
+        const target=event.target as Element;
+        const row=target.closest?.('[data-pf-row]');
+        if(target.closest?.('a,form')||(!preview&&row))event.preventDefault();
+        const i=Number(row?.getAttribute('data-pf-row'));
+        if(row&&!preview&&!busy&&!locked&&Number.isInteger(i)&&i>=0&&i<page.sections.length)choose(i,true);
+      }
+      doc.addEventListener('click',select,true);
+      doc.addEventListener('keydown',e=>{if(!preview&&['Enter',' '].includes(e.key))select(e)});
+      ready=true;
+      help.textContent=o.demo?ui("Select a section on the page to edit it."):ui("Content preview · Connect the website preview for its own design.");
+      paint();
+    };
+    frame.srcdoc=`<!doctype html><html lang="${localePrefix?'nl':'en'}"><meta charset="utf-8"><link rel="stylesheet" href="/pageferry-pages.css">${o.demo?'<link rel="stylesheet" href="/pageferry-orchard.css">':''}<header>${esc(o.name)}</header><main data-pf-canvas></main></html>`;
   }
   const connectionTimer=setTimeout(()=>{if(!ready)help.textContent=ui("Preview unavailable. Check /pages/preview/ and frame permissions. You can still save a draft.");},4500);
   let autoTimer=0,touched=false,pending:Promise<void>|undefined;

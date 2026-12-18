@@ -20,3 +20,9 @@ Run `npx pageferry doctor` to check your setup. Test your build and review both 
 ## Using the ZIP
 
 Extract the CLI outside your website. From the project root, run `node /path/to/pageferry.mjs init` with the actual path to the extracted file.
+
+## Local preview script
+
+Pageferry includes a local copy of `pageferry-preview.js` and checks its SHA-384 digest in the browser. Serve the file from your site root. In Astro it lives in `public/`.
+
+For an older installation, run `npx pageferry@latest doctor --fix --dry`. Review the changes, then run it without `--dry`. The repair recognizes the original HTML and Astro snippets. Check custom templates separately. Include the file in your build and deploy it alongside the updated pages. Allow Studio in `frame-ancestors` on preview pages. Remove Pageferry from `script-src` once no scripts load from that domain.

@@ -1,3 +1,5 @@
+import {previewSource} from '../engine/preview-source.ts';
+import {previewFile,previewTag} from '../engine/preview-tag.ts';
 import {discover,candidate} from '../engine/install.ts';
 import {readConfig,readValues,validateValues,parseJson,documentLimit,safeSite,type Document} from '../engine/content.ts';
 const editor='https://pageferry.app';
@@ -14,6 +16,7 @@ export async function inspect(files:Sources,nl:boolean){
  const {framework,possible}=discover(names.filter(path=>path.toLowerCase()!==config).map(path=>({path,size:files.get(path)!.size,mode:'100644'})));
  const astro=framework==='Astro';
  const adminPath=(astro?'public/':'')+'admin/index.html';
+ const asset=(astro?'public/':'')+previewFile;
  const conflict=names.some(p=>/^(public\/|src\/pages\/)?admin([./]|$)/i.test(p)||/^functions\/admin[./]/i.test(p));
  const issues:string[]=[], fixes=new Map<string,string>();
  const read=async(path:string)=>{
@@ -47,12 +50,26 @@ export async function inspect(files:Sources,nl:boolean){
        validateValues(readValues(contents,doc),doc);
        pages.push({path:doc.file,count:doc.fields.length});
        if(/\.html?$/.test(doc.file)&&!contents.includes('pageferry-preview.js')&&doc.page){
-         const script='<script src="'+editor+'/pageferry-preview.js" data-pageferry-editor="'+editor+'" defer></script>';
+         const script=previewTag(editor);
          if(contents.includes('data-pageferry-field')&&/<\/body>/i.test(contents)&&new TextEncoder().encode(contents+script).length<=documentLimit)
             fixes.set(doc.file,contents.replace(/<\/body>/i,script+'$&'));
          else issues.push(doc.file+' · '+t('Check preview script','Controleer het voorbeeldscript'));
        }
      }catch(e){issues.push(doc.file+' · '+(e as Error).message)}
+   }
+   const legacy='<script src="'+editor+'/pageferry-preview.js" data-pageferry-editor="'+editor+'" defer></script>';
+   let needsAsset=false;
+   for(const path of names.filter(p=>/\.html?$|^src\/pages\/.*\.astro$/.test(p)&&files.get(p)!.size<=documentLimit)){
+     if(!cfg.documents.some(d=>d.file===path || (path.endsWith('.astro') && d.file==='content/pageferry/'+path.slice(10,-6)+'.json')))continue;
+     const html=fixes.get(path)??await read(path);
+     const inline=path.endsWith('.astro');
+     const old=inline?legacy.replace('<script ','<script is:inline '):legacy;
+     if(html.includes(old))fixes.set(path,html.replaceAll(old,previewTag(editor,inline)));
+     if(html.includes(old)||html.includes('src="/pageferry-preview.js"'))needsAsset=true;
+   }
+   if(needsAsset){
+     if(!files.has(asset))fixes.set(asset,previewSource);
+     else if(await read(asset)!==previewSource)throw Error(asset+' '+t('differs. Check it before continuing.','wijkt af. Controleer het bestand eerst.'));
    }
    if(!cfg.site)issues.push(t('Set your HTTPS address under Preview setup in Studio.','Stel je HTTPS-adres in bij Voorvertoning in Studio.'));
    if(cfg.builder&&!files.has('content/pageferry-pages.json'))issues.push('content/pageferry-pages.json '+t('missing','ontbreekt'));
@@ -73,6 +90,8 @@ export async function inspect(files:Sources,nl:boolean){
    const site=url?safeSite(url):undefined;
    if(site===editor||site==='https://pageferry.pages.dev')throw Error(t('Enter your own site.','Vul je eigen website in.'));
    const changes=new Map(fixes);
+   if(names.some(n=>n.toLowerCase()===asset))throw Error(asset+' '+t('already exists.','bestaat al.'));
+   changes.set(asset,previewSource);
    if(changes.has(adminPath))changes.set(adminPath,shortcut(site));
    const documents=selected.map((path,i)=>{
      const {info,plan}=found.get(path)!;

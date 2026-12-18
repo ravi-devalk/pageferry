@@ -60,3 +60,9 @@ Run `npm test` before submitting a change. Use fictional content in tests. Repor
 ## License
 
 Pageferry Core is available under the [Mozilla Public License 2.0](LICENSE). Dependencies retain their own licenses. The Pageferry name and branding are not licensed as trademarks.
+
+### Verify the npm release
+
+Use the Git tag matching the npm version. Run `npm ci --ignore-scripts`, then `npm run verify:npm`. This builds the CLI from source and compares the registry package against the complete file list, executable bytes, documentation, notices and parsed manifest. It does not execute the downloaded package. To build a local archive, run `npm run pack:cli`.
+
+Older sites can migrate the original installer snippet with `npx pageferry@latest doctor --fix --dry`. Review the changes before removing `--dry`. See [local preview setup](installer/README.md#local-preview-script).

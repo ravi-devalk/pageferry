@@ -1,3 +1,4 @@
+import {previewTag} from './preview-tag.ts';
 import { metadata } from './seo.ts';
 import { parse, type DefaultTreeAdapterTypes as Tree } from 'parse5';
 import type { Document, Field, Values } from './content.ts';
@@ -108,7 +109,7 @@ export function markupPlan(source:string,astro:boolean){
     }
     if(bridge){
       const end=bodyEnd<0?template.length:bodyEnd;
-      edits.push({start:end,end,value:'\n<script '+(astro?'is:inline ':'')+'src="'+bridge+'/pageferry-preview.js" data-pageferry-editor="'+bridge+'" defer></script>\n'});
+      edits.push({start:end,end,value:'\n' + previewTag(bridge,astro) + '\n'});
     }
     if(astro){
       for(const slot of metadata(template)){

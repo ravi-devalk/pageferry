@@ -27,3 +27,9 @@ Heb je README-pageferry.md? Installeer eerst Pageferry. Voeg daarna de bestanden
     "builder": { "sections": ["hero", "text", "photo", "split", "quote", "action", "question", "divider"] }
 
 Test de build en pas de opmaak aan. Meer hulp via https://pageferry.app/nl/guide/
+
+## Lokaal voorbeeldscript
+
+Je site levert nu zelf het bestand `pageferry-preview.js`. De browser controleert of de inhoud klopt. Zet het bestand in de hoofdmap van je site. Bij Astro staat het in `public/`.
+
+Gebruik je een oudere versie? Bekijk de wijzigingen met `npx pageferry@latest doctor --fix --dry`. Voer de opdracht daarna uit zonder `--dry`. Dit werkt voor de oorspronkelijke HTML- en Astro-code. Controleer aangepaste sjablonen apart. Publiceer het script samen met de pagina’s. Sta Studio op de voorbeeldpagina toe in `frame-ancestors`. Haal Pageferry uit `script-src` zodra je geen scripts meer van dat domein laadt.

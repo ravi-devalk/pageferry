@@ -1,6 +1,6 @@
 {
   "name": "pageferry-core",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": true,
   "license": "MPL-2.0",
   "type": "module",
@@ -9,6 +9,8 @@
   },
   "scripts": {
     "build": "node build.mjs",
+    "pack:cli": "npm run build && node release.mjs",
+    "verify:npm": "npm run build && node release.mjs verify",
     "demo": "npm run build && node demo.mjs",
     "test": "npm run build && node --test tests/*.test.mjs"
   },

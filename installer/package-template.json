@@ -1,0 +1,12 @@
+{
+  "name":"pageferry",
+  "version":"1.2.2",
+  "description":"Set up visual editing for an HTML or Astro site and check the installation.",
+  "license":"MPL-2.0",
+  "repository":{"type":"git","url":"git+https://github.com/ravi-devalk/pageferry.git"},
+  "homepage":"https://pageferry.app/",
+  "type":"module",
+  "bin":{"pageferry":"pageferry.mjs"},
+  "files":["pageferry.mjs","START-NL.md","NOTICE","LICENSE","THIRD-PARTY-NOTICES.txt"],
+  "engines":{"node":">=22.12.0"}
+}

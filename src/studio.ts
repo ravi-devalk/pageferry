@@ -1,3 +1,4 @@
+import {previewTag} from '../engine/preview-tag';
 import {seoPanel,firstSteps} from './enhancements';
 import {ui,localePrefix} from './i18n/studio';
 import {designer,library,pageTree} from './studio-tools';
@@ -257,7 +258,7 @@ async function connectProject(preferred = "", firstGrant = false) {
   const installs = await api<{ id: number; account: string; organization?:boolean }[]>('/api/github/installations');
   studioPage(ui("Connect your website."), `${localePrefix}/admin/?dashboard=1`, `
     <p>${installs.length?ui("Choose a repository below. Missing yours? Add it to the selected GitHub account."):ui("On GitHub, choose “Only select repositories” and select your website. Pageferry needs access to read files and commit your edits.")}</p>
-    ${session?.install ? `<a class="button button-blue" href="${session.install}" target="_blank" rel="noopener">${installs.length?ui("Add a repository on GitHub"):ui("Grant access on GitHub")} ${externalIcon}</a>` : ''}
+    ${session?.install && /^https:\/\/github\.com\/apps\/[a-z0-9-]+\/installations\/new$/i.test(session.install) ? `<a class="button button-blue" href="${textEscape(session.install)}" target="_blank" rel="noopener">${installs.length?ui("Add a repository on GitHub"):ui("Grant access on GitHub")} ${externalIcon}</a>` : ''}
     <button type="button" class="quiet-button" data-refresh>${ui("Refresh GitHub access")}</button>
     ${installs.length ? `<label class="stack-label" for="installations">${ui("GitHub account or organization")}</label>
       <select id="installations">${installs.map(item => `<option value="${item.id}">${textEscape(item.account)}</option>`).join('')}</select>
@@ -548,8 +549,8 @@ async function setup(project: Project, existing?: { config: Config; sha: string 
     const choices = node('[data-choices]');
     if (!fields.length) throw new Error(ui("This file has no editable text values. Choose another file."));
     choices.innerHTML = fields.map(field => `<div class="field-choice">
-      <label><input type="checkbox" name="field" value="${field.id}" /> ${textEscape(field.label)} <code>${textEscape(field.path)}</code></label>
-      <select aria-label="${textEscape(field.path)} ${ui("field type")}" data-kind="${field.id}">
+      <label><input type="checkbox" name="field" value="${textEscape(field.id)}" /> ${textEscape(field.label)} <code>${textEscape(field.path)}</code></label>
+      <select aria-label="${textEscape(field.path)} ${ui("field type")}" data-kind="${textEscape(field.id)}">
         ${(field.kind === 'markdown' ? ['markdown'] : ['text', 'paragraph', 'image', 'link']).map(kind => `<option${kind === field.kind ? ' selected' : ''} value="${kind}">${ui(kind)}</option>`).join('')}
       </select></div>`).join('');
     form.hidden = false;
@@ -787,7 +788,7 @@ async function editor(project: Project, config: Config, id: string, configSha?: 
             ${project.role === 'owner' && config.site && config.site !== project.preview_origin ?
               `<button class="quiet-button" type="button" data-approve>${ui("Allow preview at")} ${textEscape(config.site)}</button>` : ''}
             <section class="content-sheet" aria-label="${ui("Content preview")}">${doc.fields.map(field =>
-              `<button type="button" data-read="${field.id}"><strong>${textEscape(field.label)}</strong><span></span></button>`).join('')}</section>
+              `<button type="button" data-read="${textEscape(field.id)}"><strong>${textEscape(field.label)}</strong><span></span></button>`).join('')}</section>
           </article>`}
       </div>
       <aside class="edit-panel" aria-label="${ui("Editable content")}">
@@ -811,19 +812,19 @@ async function editor(project: Project, config: Config, id: string, configSha?: 
         </nav>
         <p data-no-fields hidden>${ui("No matching fields.")} <button type="button" class="quiet-button" data-clear>${ui("Show all")}</button></p>
         <div class="edit-fields">${doc.fields.map(field =>
-          `<section class="field-row" data-row="${field.id}">
-          <header><label class="stack-label" for="edit-${field.id}">${textEscape(field.label)}</label>
+          `<section class="field-row" data-row="${textEscape(field.id)}">
+          <header><label class="stack-label" for="edit-${textEscape(field.id)}">${textEscape(field.label)}</label>
           ${!demo&&project.role==='owner'?'<button type="button" hidden data-rule="'+field.id+`">${ui("Settings")}</button>`:''}
-          <button type="button" hidden data-reset="${field.id}" aria-label="${ui("Revert")} ${textEscape(field.label)} ${ui("to published value")}">${ui("Revert")}</button></header>
-          ${field.kind === 'markdown' ? `<textarea rows="12" id="edit-${field.id}" maxlength="100000" aria-describedby="markdown-hint-${field.id}"></textarea><small class="field-help" id="markdown-hint-${field.id}">${ui("Edit the article in Markdown. The website preview shows the published article until deployment.")}</small>` : field.kind === 'paragraph' ? `<textarea rows="4" id="edit-${field.id}" maxlength="12000"></textarea>` :
-            `<input id="edit-${field.id}" type="text" maxlength="${field.kind === 'text' ? 400 : 1500}" ${field.kind === 'text' ? '' : 'inputmode="url"'} />`}
-          ${field.kind === 'image' ? `<input type="file" id="photo-${field.id}" accept="image/jpeg,image/png,image/webp" hidden />
-            <button type="button" class="quiet-button" data-choose="${field.id}" aria-label="${ui("Upload photo for")} ${textEscape(field.label)}">${ui("Upload photo")}</button>
+          <button type="button" hidden data-reset="${textEscape(field.id)}" aria-label="${ui("Revert")} ${textEscape(field.label)} ${ui("to published value")}">${ui("Revert")}</button></header>
+          ${field.kind === 'markdown' ? `<textarea rows="12" id="edit-${textEscape(field.id)}" maxlength="100000" aria-describedby="markdown-hint-${textEscape(field.id)}"></textarea><small class="field-help" id="markdown-hint-${textEscape(field.id)}">${ui("Edit the article in Markdown. The website preview shows the published article until deployment.")}</small>` : field.kind === 'paragraph' ? `<textarea rows="4" id="edit-${textEscape(field.id)}" maxlength="12000"></textarea>` :
+            `<input id="edit-${textEscape(field.id)}" type="text" maxlength="${field.kind === 'text' ? 400 : 1500}" ${field.kind === 'text' ? '' : 'inputmode="url"'} />`}
+          ${field.kind === 'image' ? `<input type="file" id="photo-${textEscape(field.id)}" accept="image/jpeg,image/png,image/webp" hidden />
+            <button type="button" class="quiet-button" data-choose="${textEscape(field.id)}" aria-label="${ui("Upload photo for")} ${textEscape(field.label)}">${ui("Upload photo")}</button>
             ${!demo?'<button type="button" class="quiet-button" data-library="'+field.id+`">${ui("Choose from library")}</button>`:''}
             <small class="field-help">${ui("JPEG, PNG or WebP up to 12 MB. Transparent areas become white.")}</small>
-            <img id="thumb-${field.id}" hidden alt="${ui("Selected photo")}" width="240" />` : ''}
-          <small class="field-error" id="error-${field.id}" hidden></small>
-          <small class="published-value" data-original="${field.id}" hidden></small></section>`).join('')}</div>
+            <img id="thumb-${textEscape(field.id)}" hidden alt="${ui("Selected photo")}" width="240" />` : ''}
+          <small class="field-error" id="error-${textEscape(field.id)}" hidden></small>
+          <small class="published-value" data-original="${textEscape(field.id)}" hidden></small></section>`).join('')}</div>
       </aside>
     </div>
     <dialog data-preview-dialog aria-labelledby="preview-setup-title">
@@ -839,12 +840,12 @@ async function editor(project: Project, config: Config, id: string, configSha?: 
       </form>
       <details class="preview-instructions">
       <summary>${ui("Install the preview script")}</summary>
-      <p>${ui("Add this script to your website’s layout. Mark each element you want to edit using the attributes below. The starter site already includes these.")}</p>
-      <label class="stack-label" for="bridge-code">${ui("Preview script")}</label>
+      <p>${ui("Save the file in your site root (public in Astro). Add the snippet to your layout and mark editable elements. The starter includes both.")}</p>
+      <a class="text-link" href="/pageferry-preview.js" download>↓ pageferry-preview.js</a><label class="stack-label" for="bridge-code">${ui("Preview script")}</label>
       <textarea id="bridge-code" rows="3" readonly></textarea>
       <button type="button" class="quiet-button" data-copy-bridge>${ui("Copy script")}</button>
       <p role="status" data-preview-status></p>
-      <dl class="preview-attributes">${doc.fields.filter(field => field.kind !== 'markdown').map(field => `<div><dt>${textEscape(field.label)}</dt><dd><code>data-pageferry-field="${field.id}"</code></dd></div>`).join('')}</dl>
+      <dl class="preview-attributes">${doc.fields.filter(field => field.kind !== 'markdown').map(field => `<div><dt>${textEscape(field.label)}</dt><dd><code>data-pageferry-field="${textEscape(field.id)}"</code></dd></div>`).join('')}</dl>
       <p><a class="text-link" href="${localePrefix}/guide/#visual" target="_blank" rel="noopener">${ui("Open the preview setup guide")}</a></p>
       </details>
       <form method="dialog"><button class="quiet-button">${ui("Close")}</button></form>
@@ -923,8 +924,7 @@ async function editor(project: Project, config: Config, id: string, configSha?: 
         settingsStatus.textContent = errorMessage(error);
       }).finally(() => { settingsButton.disabled = false; });
     });
-    codeInput.value = '<script src="' + location.origin + '/pageferry-preview.js" data-pageferry-editor="' +
-      location.origin + '" defer><' + '/script>';
+    codeInput.value = previewTag(location.origin);
     setupPreview.addEventListener('click', () => previewDialog.showModal());
     node('[data-copy-bridge]').addEventListener('click', async () => {
       const feedback = node('[data-preview-status]');

@@ -5,7 +5,7 @@ export function watchDeployment(panel:HTMLElement, site:URL, fields:Field[], pub
   const status=panel.querySelector<HTMLElement>('output')!;
   const retry=panel.querySelector<HTMLButtonElement>('button')!;
   const link=panel.querySelector<HTMLAnchorElement>('a')!;
-  if(site.origin===location.origin || !['https:','http:'].includes(site.protocol))return ()=>{};
+  if(site.origin===location.origin || site.protocol!=='https:' || site.username || site.password)return ()=>{};
   link.href=site.href;
   panel.hidden=false;
   const expected=fields.map(({id,kind})=>[id,kind,published[id]] as const);

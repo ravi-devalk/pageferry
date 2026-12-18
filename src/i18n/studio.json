@@ -239,7 +239,7 @@
   "Connect the visual preview.": "Voorvertoning koppelen",
   "Saving updates the preview settings in GitHub and lets this website receive draft field values.": "Bij het opslaan werk je de instellingen op GitHub bij en geef je deze site toegang tot de veldwaarden van je concept.",
   "Save preview settings": "Instellingen opslaan",
-  "Install the preview script": "Het script voor de voorvertoning installeren",
+  "Save the file in your site root (public in Astro). Add the snippet to your layout and mark editable elements. The starter includes both.": "Bewaar het bestand in de hoofdmap van je site (bij Astro in public). Voeg de code toe aan je sjabloon en markeer de bewerkbare elementen. De starter bevat beide.",
   "Add this script to your website’s layout. Mark each element you want to edit using the attributes below. The starter site already includes these.": "Voeg dit script toe aan de indeling van je site. Markeer elk bewerkbaar element met de onderstaande attributen. Bij de starter is dit al gedaan.",
   "Preview script": "Script voor de voorvertoning",
   "Copy script": "Script kopiëren",
