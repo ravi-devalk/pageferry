@@ -1,0 +1,26 @@
+name: Verify npm package
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check release tag
+        if: github.event_name == 'release'
+        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+      - name: Compare registry archive with a clean build
+        run: |
+          for attempt in 1 2 3 4 5 6 7; do
+            if npm run verify:npm; then exit 0; fi
+            if [ "$attempt" -lt 7 ]; then sleep 60; fi
+          done
+          exit 1
