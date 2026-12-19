@@ -16,6 +16,10 @@ for(const [before,STATE,expected,manual=false] of [
       return Response.json({});
     });
     assert.equal(mail.length,expected?1:0);
-    if(expected)assert.match(mail[0].subject,expected);
+    if(expected){
+      assert.match(mail[0].subject,expected);
+      assert.match(mail[0].html,/pageferry-mail.png/);
+      assert.match(mail[0].text,/pageferry.app\/admin/);
+    }
   });
 }

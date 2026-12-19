@@ -24,14 +24,22 @@ export async function report(env,request=fetch){
   if(env.GITHUB_STEP_SUMMARY)appendFileSync(env.GITHUB_STEP_SUMMARY,status+'\n');
   if(STATE===before&&env.TEST_MAIL!=='true')return;
   const subject=down.length?'Storing bij Pageferry — '+down.join(', '):restored.length?'Pageferry is weer bereikbaar':'Pageferry-test geslaagd';
-  const text=[status,restored.length?'Weer bereikbaar — '+restored.join(', '):'',
-    new Date().toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam'})+' (Amsterdam)',
-    'https://pageferry.app/','https://pageferry.app/admin/','https://github.com/'+repo+'/actions/runs/'+id
-  ].filter(Boolean).join('\n\n');
+  const hint=down.length?'Open de website en de editor om te zien wat bezoekers merken. Kijk bij de controles hieronder welk onderdeel niet reageert.':
+    restored.length?'De controle is weer geslaagd. Je hoeft nu niets te doen.':'Dit is een test van de storingsmeldingen. Je hoeft niets te doen.';
+  const date=new Date().toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam'})+' (Amsterdam)';
+  const log='https://github.com/'+encodeURIComponent(repo?.split('/')[0])+'/'+encodeURIComponent(repo?.split('/')[1])+'/actions/runs/'+encodeURIComponent(id);
+  const text=[subject,status,hint,date,'https://pageferry.app/','https://pageferry.app/admin/',log].join('\n\n');
+  const html=`<!doctype html><html lang="nl"><body style="margin:0;padding:16px;background:#f3f5f4;color:#091c31;font:16px/1.55 Arial,sans-serif">
+  <table role="presentation" width="100%" align="center" style="max-width:560px;background:white;border-radius:16px" cellspacing="0"><tr>
+  <td style="background:#091c31;color:white;font-size:23px;padding:24px;border-radius:16px 16px 0 0">
+  <img src="https://pageferry.app/assets/pageferry-mail.png" alt="" width="42" height="42" style="vertical-align:middle"> <strong>Pageferry</strong></td></tr>
+  <tr><td style="padding:24px"><h1 style="font-size:25px">${subject}</h1><p>${status}</p><p>${hint}</p>
+  <p><a href="https://pageferry.app/">Website openen</a> · <a href="https://pageferry.app/admin/">Editor openen</a></p>
+  <p><a href="${log}">Bekijk de controles</a></p><small>${date}</small></td></tr></table></body></html>`;
   const result=await request('https://api.resend.com/emails',{
     method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),
     headers:{Authorization:'Bearer '+RESEND_KEY,'Content-Type':'application/json','Idempotency-Key':'pageferry-uptime-'+id},
-    body:JSON.stringify({from:'Pageferry <status@mail.pageferry.app>',to:[RECIPIENT],subject,text})
+    body:JSON.stringify({from:'Pageferry <status@mail.pageferry.app>',to:[RECIPIENT],subject,text,html})
   });
   if(!result.ok)throw Error('Mail service '+result.status);
   console.log('Notification accepted');
