@@ -1,0 +1,19 @@
+name: Certificate expiry
+on:
+  schedule:
+    - cron: '37 */4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency: pageferry-certificates
+jobs:
+  certificates:
+    if: github.repository == 'ravi-devalk/pageferry' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: node .github/uptime/certificates.mjs
