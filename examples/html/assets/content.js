@@ -13,7 +13,7 @@ loadContent().then(() => {
   if (window.parent === window) return;
   const bridge = document.createElement('script');
   bridge.src = '/pageferry-preview.js';
-  bridge.integrity = 'sha384-sIoyQV0VNVOZenWnKCbQUYzKaD/HZyIZyMbdmye+JSKJd8gAA/ZDOCJGdBfFTOLL';
+  bridge.integrity = 'sha384-CQgW6pbuJmOhPJzp1xJTlYVVZKzkSMlJZ8KyRCgP+4uy/wpyIcGbW8KnXdQQ07PK';
   bridge.dataset.pageferryEditor = 'https://pageferry.app';
   document.head.append(bridge);
 }).catch(() => { document.querySelector('#error').hidden = false; });

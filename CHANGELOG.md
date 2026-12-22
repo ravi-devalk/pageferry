@@ -1,3 +1,7 @@
+# 1.3.0
+
+Support direct editing, photo placement and mobile checks in the local preview. The installer upgrades recognized preview scripts and their original integrity tags together. Review custom integrations manually.
+
 # 1.2.2
 
 Serve the preview script from the customer site with a SHA-384 integrity check. Repair original HTML and Astro snippets with `npx pageferry@latest doctor --fix`. Sandbox the fallback builder, escape field identifiers and require HTTPS for deployment checks. Add reproducible npm package verification.

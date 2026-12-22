@@ -1,3 +1,4 @@
+import {sail} from './sail';
 import {previewTag} from '../engine/preview-tag';
 import {seoPanel,firstSteps} from './enhancements';
 import {ui,localePrefix} from './i18n/studio';
@@ -1145,7 +1146,7 @@ async function editor(project: Project, config: Config, id: string, configSha?: 
   }
 
   function hello() {
-    post('hello', { locked:doc.fields.filter(f=>!can(f)).map(f=>f.id), fields: doc.fields.filter(field => field.kind !== 'markdown').map(field => [field.id, field.kind]) });
+    post('hello', { direct:true,locked:doc.fields.filter(f=>!can(f)).map(f=>f.id), fields: doc.fields.filter(field => field.kind !== 'markdown').map(field => [field.id, field.kind]) });
   }
 
   node('[data-pages]').onclick=()=>pageTree(config.documents,id,next=>{if(next!==id)void openPage(next)});
@@ -1428,6 +1429,7 @@ async function editor(project: Project, config: Config, id: string, configSha?: 
       saved = { ...values };
       draft = null;
       sync();
+      sail();
       notice(demo ? ui("Example published in this browser.") : ui("Commit published to GitHub."));
       try {
         const refreshed = await load();

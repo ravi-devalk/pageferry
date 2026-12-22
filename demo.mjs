@@ -2,6 +2,7 @@ import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 
 const files = new Map([
+  ['/pageferry-mark.svg',['image/svg+xml','public/pageferry-mark.svg']],
   ['/studio.js',['text/javascript','dist/studio.js']],
   ['/studio.css',['text/css','dist/studio.css']],
   ['/pageferry-preview.js',['text/javascript','dist/pageferry-preview.js']],

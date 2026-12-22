@@ -1,5 +1,5 @@
 import {previewSource} from '../engine/preview-source.ts';
-import {previewFile,previewTag} from '../engine/preview-tag.ts';
+import {integrity,previewFile,previewTag} from '../engine/preview-tag.ts';
 import {discover,candidate} from '../engine/install.ts';
 import {readConfig,readValues,validateValues,parseJson,documentLimit,safeSite,type Document} from '../engine/content.ts';
 const editor='https://pageferry.app';
@@ -31,6 +31,14 @@ export async function inspect(files:Sources,nl:boolean){
  else if(supported&&!files.has(adminPath)&&!files.has('src/pages/admin.astro'))issues.push(t('Check the existing /admin route.','Controleer de bestaande route /admin.'));
  if(installed){
    const cfg=readConfig(parseJson(await read(config)));
+   for(const name of ['deployment/worker.js','public/_worker.js','_worker.js']){
+     if(!fixes.has(adminPath)||!files.has(name)||files.get(name)!.size>documentLimit)continue;
+     const js=await read(name);
+     if(/["']\/admin\/?["']/.test(js)&&js.includes(editor+'/admin/')&&js.includes('Location')){
+       fixes.delete(adminPath);
+       issues.push(t('Worker route detected. Test /admin on your deployed site.','Worker-route gevonden. Test /admin op je live website.'));
+     }
+   }
    const routes=(astro?'public/':'')+'_redirects';
    if(fixes.has(adminPath)&&files.has(routes)){
      const rules=(await read(routes)).split(/\r?\n/).map(line=>line.trim().split(/\s+/));
@@ -69,7 +77,27 @@ export async function inspect(files:Sources,nl:boolean){
    }
    if(needsAsset){
      if(!files.has(asset))fixes.set(asset,previewSource);
-     else if(await read(asset)!==previewSource)throw Error(asset+' '+t('differs. Check it before continuing.','wijkt af. Controleer het bestand eerst.'));
+     else if(await read(asset)!==previewSource){
+       const bytes=new TextEncoder().encode(await read(asset));
+       const digest='sha384-'+btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-384',bytes))));
+       const known=['sha384-sIoyQV0VNVOZenWnKCbQUYzKaD/HZyIZyMbdmye+JSKJd8gAA/ZDOCJGdBfFTOLL','sha384-U61/ymx1M9CUPWDNAm0awnGWyEn3452fdR9yuYr2UnpineJ8OxFkttBhB9qEkUEh'];
+       const stop=()=>Error(asset+' '+t('differs. Check it before continuing.','wijkt af. Controleer het bestand eerst.'));
+       if(!known.includes(digest))throw stop();
+       let count=0;
+       for(const path of names.filter(p=>/\.(?:html?|astro|js|mjs|jsx|tsx|vue|svelte)$/.test(p)&&p!==asset)){
+         if(files.get(path)!.size>documentLimit){
+           if(/\.(?:html?|astro)$/.test(path))throw stop();
+           continue;
+         }
+         const html=fixes.get(path)??await read(path);
+         if(!html.includes('pageferry-preview.js'))continue;
+         const original=previewTag(editor,path.endsWith('.astro')).replace(integrity,digest);
+         if(!html.includes(original)||html.replaceAll(original,'').includes('pageferry-preview.js'))throw stop();
+         fixes.set(path,html.replaceAll(original,previewTag(editor,path.endsWith('.astro'))));count++;
+       }
+       if(!count)throw stop();
+       fixes.set(asset,previewSource);
+     }
    }
    if(!cfg.site)issues.push(t('Set your HTTPS address under Preview setup in Studio.','Stel je HTTPS-adres in bij Voorvertoning in Studio.'));
    if(cfg.builder&&!files.has('content/pageferry-pages.json'))issues.push('content/pageferry-pages.json '+t('missing','ontbreekt'));
@@ -92,6 +120,8 @@ export async function inspect(files:Sources,nl:boolean){
    const changes=new Map(fixes);
    if(names.some(n=>n.toLowerCase()===asset))throw Error(asset+' '+t('already exists.','bestaat al.'));
    changes.set(asset,previewSource);
+   const theme=(astro?'public/':'')+'pageferry-theme.json';
+   if(!names.some(n=>n.toLowerCase()===theme))changes.set(theme,'{"version":1,"brand":{},"palette":[],"fonts":[],"pages":{}}\n');
    if(changes.has(adminPath))changes.set(adminPath,shortcut(site));
    const documents=selected.map((path,i)=>{
      const {info,plan}=found.get(path)!;
@@ -106,5 +136,5 @@ export async function inspect(files:Sources,nl:boolean){
    for(const [path,value] of changes)if(new TextEncoder().encode(value).length>documentLimit)throw Error(path+' > 200 KB');
    return changes;
  }
- return {installed,framework,issues,fixes,pages,plan};
+ return {installed,framework,issues,fixes,pages,plan,detected:[...found.values()].map(item=>item!.info)};
 }

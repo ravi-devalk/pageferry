@@ -1,3 +1,4 @@
+import {framing,type Point,type Fit} from './photo-fit';
 import {ui} from './i18n/studio';
 import type { Values, Field } from '../engine/content';
 
@@ -9,7 +10,7 @@ export function attachments(media: Media, fields: Field[], values: Values): Medi
   }));
 }
 
-export async function optimize(file: File) {
+export async function optimize(file: File,box?:Fit,point?:Point) {
   if (!['image/jpeg','image/webp','image/png'].includes(file.type) || file.size > 12_000_000) {
     throw new Error(ui("Choose a JPEG, PNG or WebP up to 12 MB."));
   }
@@ -19,13 +20,14 @@ export async function optimize(file: File) {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) throw new Error(ui("Image processing is unavailable. Use an image URL instead."));
-    let scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+    const fit=framing(bitmap,box,point);
+    let scale = Math.min(1,fit.limit/Math.max(fit.width,fit.height));
     for (let attempt = 0; attempt < 6; attempt++, scale *= .8) {
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.width = Math.max(1, Math.round(fit.width * scale));
+      canvas.height = Math.max(1, Math.round(fit.height * scale));
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap,fit.left,fit.top,fit.width,fit.height,0,0, canvas.width, canvas.height);
       const webp = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', attempt ? .78 : .84));
       if (webp?.type === 'image/webp') {
         if (webp.size > 450000) continue;
@@ -40,7 +42,7 @@ export async function optimize(file: File) {
             out.set([82,73,70,70,0,0,0,0,87,69,66,80]);
             new DataView(out.buffer).setUint32(4,out.length-8,true);
             out.set(bytes.subarray(i,i+8+size),12);
-            return photo(out,'webp');
+            return {...await photo(out,'webp'),fit};
           }
           i+=8+size+(size%2);
         }
@@ -56,7 +58,7 @@ export async function optimize(file: File) {
       const jpeg = new Uint8Array(bytes.length - offset + 2);
       jpeg.set([255,216]);
       jpeg.set(bytes.subarray(offset), 2);
-      return photo(jpeg,'jpg');
+      return {...await photo(jpeg,'jpg'),fit};
     }
     throw new Error(ui("Could not reduce this image to 450 KB. Try a smaller photo."));
   } finally { bitmap.close(); }

@@ -403,3 +403,4 @@ dialog.media-dialog {width:min(62rem,94vw)}
 .first-steps p {margin:.5rem 0;line-height:1.45}
 .tour-focus {outline:.18rem solid var(--apricot);outline-offset:.15rem}
 [data-history-body] li>div {flex-wrap:wrap}
+.publish-sail{position:fixed;left:0;bottom:1.5rem;width:clamp(3.2rem,6vw,5.4rem);z-index:100;pointer-events:none;filter:drop-shadow(0 .14em .1em var(--ink)) drop-shadow(0 0 .22em var(--ink))}
